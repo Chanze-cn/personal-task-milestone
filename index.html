@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>个人项目任务管理页面</title>
+<style>
+  /* ===================== 基础与变量 ===================== */
+  :root{
+    --bg-0:#05060d;
+    --bg-1:#0a0d1a;
+    --bg-2:#11162a;
+    --line:#1c2444;
+    --neon-cyan:#00f0ff;
+    --neon-pink:#ff2bd6;
+    --neon-purple:#a64bff;
+    --neon-yellow:#ffe45e;
+    --neon-green:#39ff8c;
+    --neon-red:#ff4d6d;
+    --neon-orange:#ff9f43;
+    --text-0:#e7ecff;
+    --text-1:#aab3d6;
+    --text-2:#6c769f;
+    --shadow-cyan:0 0 8px rgba(0,240,255,.6), 0 0 22px rgba(0,240,255,.25);
+    --shadow-pink:0 0 8px rgba(255,43,214,.6), 0 0 22px rgba(255,43,214,.25);
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg-0);color:var(--text-0);font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(166,75,255,.18), transparent 60%),
+      radial-gradient(900px 500px at -10% 30%, rgba(0,240,255,.12), transparent 60%),
+      radial-gradient(800px 600px at 50% 110%, rgba(255,43,214,.12), transparent 60%),
+      linear-gradient(180deg,#05060d 0%, #070a18 100%);
+    overflow-x:hidden;
+  }
+  /* 扫描线 */
+  body::before{
+    content:"";
+    position:fixed;inset:0;pointer-events:none;z-index:1;
+    background:repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.025) 0,
+      rgba(255,255,255,0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    mix-blend-mode:overlay;
+  }
+  /* 网格背景 */
+  body::after{
+    content:"";
+    position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:
+      linear-gradient(rgba(0,240,255,.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,240,255,.06) 1px, transparent 1px);
+    background-size:40px 40px;
+    mask-image:radial-gradient(ellipse at center, #000 30%, transparent 80%);
+    -webkit-mask-image:radial-gradient(ellipse at center, #000 30%, transparent 80%);
+  }
+
+  /* ===================== 布局 ===================== */
+  .wrap{
+    position:relative;z-index:2;
+    max-width:880px;
+    margin:0 auto;
+    padding:36px 22px 120px;
+  }
+  /* 顶部 */
+  header.hero{
+    position:relative;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:22px 24px;
+    background:linear-gradient(180deg, rgba(17,22,42,.85), rgba(10,13,26,.85));
+    box-shadow:var(--shadow-cyan), inset 0 0 30px rgba(0,240,255,.06);
+    overflow:hidden;
+  }
+  header.hero::before{
+    content:"";position:absolute;left:-2px;top:-2px;right:-2px;bottom:-2px;
+    background:linear-gradient(135deg, var(--neon-cyan), var(--neon-purple), var(--neon-pink));
+    z-index:-1;border-radius:calc(var(--radius) + 2px);
+    filter:blur(14px);opacity:.35;
+  }
+  .brand{
+    display:flex;align-items:center;gap:10px;
+    font-size:12px;letter-spacing:.3em;color:var(--neon-cyan);
+    text-transform:uppercase;
+  }
+  .brand .dot{
+    width:8px;height:8px;border-radius:50%;background:var(--neon-cyan);
+    box-shadow:0 0 12px var(--neon-cyan);
+    animation:pulse 1.6s infinite ease-in-out;
+  }
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  h1.title{
+    margin:8px 0 4px;font-size:30px;font-weight:800;letter-spacing:.04em;
+    background:linear-gradient(90deg, #fff, var(--neon-cyan), var(--neon-pink));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 18px rgba(0,240,255,.18);
+  }
+  .subtitle{color:var(--text-2);font-size:12px;letter-spacing:.25em;text-transform:uppercase}
+
+  /* 工具栏 */
+  .toolbar{
+    margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  }
+  .btn{
+    cursor:pointer;
+    border:1px solid var(--line);
+    background:rgba(10,13,26,.7);
+    color:var(--text-0);
+    padding:8px 14px;border-radius:8px;
+    font-family:inherit;font-size:12px;letter-spacing:.12em;
+    text-transform:uppercase;
+    transition:all .2s;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  .btn:hover{border-color:var(--neon-cyan);color:var(--neon-cyan);box-shadow:var(--shadow-cyan)}
+  .btn.primary{border-color:var(--neon-cyan);color:var(--neon-cyan);box-shadow:0 0 0 transparent}
+  .btn.primary:hover{box-shadow:var(--shadow-cyan)}
+  .btn.pink{border-color:var(--neon-pink);color:var(--neon-pink)}
+  .btn.pink:hover{box-shadow:var(--shadow-pink)}
+  .btn.ghost{opacity:.8}
+  .btn .ico{font-size:14px;line-height:1}
+  .status-tip{
+    margin-left:auto;color:var(--text-2);font-size:11px;letter-spacing:.15em;
+    display:flex;align-items:center;gap:8px;
+  }
+  .status-tip .ind{
+    width:8px;height:8px;border-radius:50%;background:var(--text-2);
+  }
+  .status-tip.ok .ind{background:var(--neon-green);box-shadow:0 0 10px var(--neon-green)}
+  .status-tip.warn .ind{background:var(--neon-yellow);box-shadow:0 0 10px var(--neon-yellow)}
+  .status-tip.err .ind{background:var(--neon-red);box-shadow:0 0 10px var(--neon-red)}
+
+  /* 总览 */
+  .overview{
+    display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:16px;
+  }
+  .ov-card{
+    border:1px solid var(--line);border-radius:8px;
+    padding:10px 12px;background:rgba(10,13,26,.7);
+    display:flex;flex-direction:column;gap:2px;
+  }
+  .ov-card .lbl{font-size:10px;letter-spacing:.2em;color:var(--text-2);text-transform:uppercase}
+  .ov-card .num{font-size:20px;font-weight:700}
+  .ov-card.todo .num{color:var(--text-1)}
+  .ov-card.doing .num{color:var(--neon-cyan)}
+  .ov-card.done .num{color:var(--neon-green)}
+  .ov-card.block .num{color:var(--neon-orange)}
+  .ov-card.cancel .num{color:var(--neon-red)}
+
+  /* ===================== 时间线 ===================== */
+  .timeline{
+    position:relative;margin-top:34px;padding-left:38px;
+  }
+  .timeline::before{
+    content:"";position:absolute;left:14px;top:6px;bottom:6px;width:2px;
+    background:linear-gradient(180deg, var(--neon-cyan), var(--neon-purple), var(--neon-pink));
+    box-shadow:0 0 10px rgba(0,240,255,.6);
+  }
+  .month{
+    position:relative;margin-bottom:30px;
+  }
+  .month::before{
+    content:"";position:absolute;left:-32px;top:18px;
+    width:18px;height:18px;border-radius:50%;
+    background:var(--bg-0);border:2px solid var(--neon-cyan);
+    box-shadow:0 0 14px var(--neon-cyan), inset 0 0 6px var(--neon-cyan);
+  }
+  .month.is-done::before{border-color:var(--neon-green);box-shadow:0 0 14px var(--neon-green)}
+  .month-head{
+    display:flex;align-items:flex-end;gap:14px;margin-bottom:14px;
+    border-bottom:1px dashed var(--line);padding-bottom:8px;
+  }
+  .month-name{
+    font-size:26px;font-weight:800;letter-spacing:.05em;
+    color:#fff;text-shadow:0 0 12px rgba(0,240,255,.5);
+  }
+  .month-label{
+    font-size:12px;letter-spacing:.4em;color:var(--neon-cyan);
+    text-transform:uppercase;
+  }
+  .month-bar{
+    flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.06);
+    overflow:hidden;border:1px solid var(--line);
+  }
+  .month-bar > span{
+    display:block;height:100%;
+    background:linear-gradient(90deg, var(--neon-cyan), var(--neon-pink));
+    box-shadow:0 0 8px var(--neon-cyan);
+    transition:width .4s;
+  }
+  .month-pct{font-size:12px;color:var(--text-1);min-width:48px;text-align:right}
+  .month-actions{display:flex;gap:6px}
+  .icon-btn{
+    cursor:pointer;border:1px solid var(--line);background:transparent;
+    color:var(--text-1);width:26px;height:26px;border-radius:6px;
+    display:inline-flex;align-items:center;justify-content:center;
+    font-size:13px;
+  }
+  .icon-btn:hover{border-color:var(--neon-cyan);color:var(--neon-cyan)}
+  .icon-btn.danger:hover{border-color:var(--neon-red);color:var(--neon-red)}
+
+  /* 分类卡片 */
+  .category{
+    border:1px solid var(--line);border-radius:var(--radius);
+    background:linear-gradient(180deg, rgba(17,22,42,.7), rgba(10,13,26,.85));
+    margin:12px 0;overflow:hidden;
+    transition:transform .15s, box-shadow .2s, border-color .2s;
+  }
+  .category:hover{border-color:rgba(0,240,255,.5);box-shadow:var(--shadow-cyan)}
+  .cat-head{
+    display:flex;align-items:center;gap:10px;
+    padding:10px 14px;background:rgba(0,240,255,.05);
+    border-bottom:1px solid var(--line);cursor:grab;
+  }
+  .cat-head .tag{
+    font-size:10px;letter-spacing:.25em;color:var(--neon-pink);
+    border:1px solid var(--neon-pink);padding:2px 6px;border-radius:4px;
+    text-transform:uppercase;background:rgba(255,43,214,.06);
+  }
+  .cat-name{
+    flex:1;font-size:15px;font-weight:600;color:#fff;letter-spacing:.04em;
+    outline:none;
+  }
+  .cat-name:focus{border-bottom:1px dashed var(--neon-cyan)}
+  .cat-stats{font-size:11px;color:var(--text-2);letter-spacing:.1em}
+  .cat-actions{display:flex;gap:6px}
+
+  /* 任务行 */
+  .tasks{padding:6px 8px}
+  .task{
+    display:flex;align-items:flex-start;gap:10px;
+    padding:10px 10px;border-radius:8px;
+    border:1px solid transparent;
+    transition:background .15s,border-color .15s;
+    cursor:grab;
+  }
+  .task:hover{background:rgba(0,240,255,.04);border-color:rgba(0,240,255,.18)}
+  .task.dragging{opacity:.4}
+  /* 拖动中：关闭 hover 阴影/动画，提升流畅度 */
+  body.is-dragging .category:hover{box-shadow:none;border-color:var(--line)}
+  body.is-dragging .task:hover{background:transparent;border-color:transparent}
+  body.is-dragging .category,
+  body.is-dragging .task{transition:none}
+  .task.dragging,
+  .category.dragging{will-change:transform; cursor:grabbing}
+  .drag-handle{
+    color:var(--text-2);font-size:14px;line-height:1.4;cursor:grab;user-select:none;
+    padding-top:2px;
+  }
+  .status-pill{
+    flex:none;cursor:pointer;user-select:none;
+    font-size:10px;letter-spacing:.18em;
+    padding:4px 8px;border-radius:4px;border:1px solid;
+    text-transform:uppercase;min-width:78px;text-align:center;
+    transition:all .2s;
+  }
+  .s-todo   {color:var(--text-1);     border-color:var(--text-2);     background:rgba(255,255,255,.02)}
+  .s-doing  {color:var(--neon-cyan);  border-color:var(--neon-cyan);  background:rgba(0,240,255,.08); box-shadow:0 0 10px rgba(0,240,255,.25)}
+  .s-done   {color:var(--neon-green); border-color:var(--neon-green); background:rgba(57,255,140,.08); box-shadow:0 0 10px rgba(57,255,140,.25)}
+  .s-blocked{color:var(--neon-orange);border-color:var(--neon-orange);background:rgba(255,159,67,.08); box-shadow:0 0 10px rgba(255,159,67,.25)}
+  .s-cancel {color:var(--neon-red);   border-color:var(--neon-red);   background:rgba(255,77,109,.08); text-decoration:line-through; opacity:.85}
+  .status-pill:hover{filter:brightness(1.15)}
+
+  .task-body{flex:1;min-width:0}
+  .task-text{
+    font-size:14px;line-height:1.55;color:var(--text-0);
+    word-break:break-word;outline:none;
+  }
+  .task-text:focus{
+    background:rgba(0,240,255,.05);
+    border-radius:4px;
+    box-shadow:inset 0 0 0 1px var(--neon-cyan);
+  }
+  .task.s-done-row .task-text{color:var(--text-2);text-decoration:line-through}
+  .task.s-cancel-row .task-text{color:var(--text-2);text-decoration:line-through;opacity:.7}
+
+  .task-meta{
+    margin-top:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    font-size:11px;color:var(--text-2);
+  }
+  .progress{
+    display:flex;align-items:center;gap:6px;
+  }
+  .progress input[type=range]{
+    -webkit-appearance:none;appearance:none;
+    width:120px;height:4px;border-radius:2px;
+    background:linear-gradient(90deg, var(--neon-cyan) var(--p,0%), rgba(255,255,255,.1) var(--p,0%));
+    outline:none;cursor:pointer;
+  }
+  .progress input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:12px;height:12px;border-radius:50%;
+    background:var(--neon-cyan);box-shadow:0 0 8px var(--neon-cyan);
+    border:0;cursor:pointer;
+  }
+  .progress .pct{min-width:34px;text-align:right;color:var(--text-1)}
+
+  .note{
+    margin-top:6px;width:100%;
+    background:rgba(255,255,255,.03);
+    border:1px dashed var(--line);
+    color:var(--text-1);
+    padding:6px 8px;border-radius:6px;font-family:inherit;
+    font-size:12px;outline:none;resize:vertical;min-height:30px;
+  }
+  .note:focus{border-color:var(--neon-cyan);background:rgba(0,240,255,.05)}
+  .note::placeholder{color:var(--text-2)}
+
+  .task-actions{display:flex;flex-direction:column;gap:6px;margin-left:6px}
+
+  /* 添加按钮 */
+  .add-row{
+    margin:6px 8px 10px;display:flex;gap:8px;
+  }
+  .add-row .btn{flex:1;justify-content:center;border-style:dashed;color:var(--text-1)}
+  .add-row .btn:hover{border-style:solid}
+
+  /* 空状态 */
+  .empty{
+    border:1px dashed var(--line);border-radius:var(--radius);
+    padding:30px;text-align:center;color:var(--text-2);
+    margin:20px 0;
+  }
+
+  /* 浮动添加月份 */
+  .add-month-wrap{
+    display:flex;justify-content:center;margin-top:12px;
+  }
+
+  /* 模态弹窗（简易 prompt） */
+  .modal-mask{
+    position:fixed;inset:0;background:rgba(0,0,0,.6);
+    backdrop-filter:blur(4px);z-index:50;
+    display:flex;align-items:center;justify-content:center;
+  }
+  /* 关键：让 hidden 属性能正确隐藏 modal-mask（覆盖上面的 display:flex） */
+  .modal-mask[hidden]{ display:none !important; }
+  .modal{
+    width:90%;max-width:420px;
+    background:var(--bg-1);border:1px solid var(--neon-cyan);
+    border-radius:var(--radius);padding:18px;
+    box-shadow:var(--shadow-cyan);
+  }
+  .modal h3{margin:0 0 12px;font-size:14px;letter-spacing:.2em;color:var(--neon-cyan);text-transform:uppercase}
+  .modal input,.modal textarea{
+    width:100%;background:var(--bg-2);border:1px solid var(--line);
+    color:var(--text-0);padding:8px 10px;border-radius:6px;font-family:inherit;outline:none;
+  }
+  .modal input:focus,.modal textarea:focus{border-color:var(--neon-cyan)}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+
+  /* 右下提示 */
+  .toast{
+    position:fixed;right:20px;bottom:20px;z-index:60;
+    background:rgba(10,13,26,.95);border:1px solid var(--neon-cyan);
+    color:var(--neon-cyan);padding:10px 14px;border-radius:8px;
+    font-size:12px;letter-spacing:.15em;text-transform:uppercase;
+    box-shadow:var(--shadow-cyan);
+    opacity:0;transform:translateY(10px);transition:all .25s;
+    pointer-events:none;
+  }
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast.err{border-color:var(--neon-red);color:var(--neon-red);box-shadow:0 0 10px var(--neon-red)}
+
+  /* 响应式 */
+  @media (max-width: 640px){
+    h1.title{font-size:22px}
+    .overview{grid-template-columns:repeat(2,1fr)}
+    .timeline{padding-left:28px}
+    .timeline::before{left:8px}
+    .month::before{left:-26px;width:14px;height:14px}
+    .progress input[type=range]{width:80px}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <!-- 顶部 -->
+  <header class="hero">
+    <div class="brand"><span class="dot"></span><span>// HR_READ_SERVICE · ROADMAP_2026</span></div>
+    <h1 class="title" id="pageTitle">核心人事读服务 · 项目里程碑</h1>
+    <div class="subtitle" id="pageSubtitle">Project Milestones · Roadmap</div>
+
+    <div class="toolbar">
+      <button class="btn primary" id="btnBind" title="选择本地任意 .json 文件作为数据源（可命名为 tasks.json / projectA.json 等）"><span class="ico">📂</span><span>绑定 JSON 文件</span></button>
+      <button class="btn" id="btnSave"><span class="ico">💾</span><span>立即保存</span></button>
+      <button class="btn" id="btnReload"><span class="ico">🔄</span><span>从文件重载</span></button>
+      <button class="btn" id="btnExport"><span class="ico">⬇</span><span>导出</span></button>
+      <button class="btn" id="btnImport"><span class="ico">⬆</span><span>导入</span></button>
+      <input type="file" id="fileImport" accept="application/json" hidden />
+      <div class="status-tip" id="statusTip">
+        <span class="ind"></span><span id="statusText">未绑定文件</span>
+      </div>
+    </div>
+
+    <div class="overview" id="overview">
+      <div class="ov-card todo"><div class="lbl">未开始</div><div class="num" data-key="todo">0</div></div>
+      <div class="ov-card doing"><div class="lbl">进行中</div><div class="num" data-key="doing">0</div></div>
+      <div class="ov-card done"><div class="lbl">已完成</div><div class="num" data-key="done">0</div></div>
+      <div class="ov-card block"><div class="lbl">已阻塞</div><div class="num" data-key="blocked">0</div></div>
+      <div class="ov-card cancel"><div class="lbl">已取消</div><div class="num" data-key="cancelled">0</div></div>
+    </div>
+  </header>
+
+  <!-- 时间线 -->
+  <div class="timeline" id="timeline"></div>
+
+  <div class="add-month-wrap">
+    <button class="btn pink" id="btnAddMonth"><span class="ico">＋</span><span>添加月份</span></button>
+  </div>
+</div>
+
+<!-- 模态框（用于输入新月份名等） -->
+<div class="modal-mask" id="modalMask" hidden>
+  <div class="modal">
+    <h3 id="modalTitle">输入</h3>
+    <input id="modalInput" type="text" placeholder="" />
+    <div class="modal-actions">
+      <button class="btn ghost" id="modalCancel">取消</button>
+      <button class="btn primary" id="modalOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+ * 状态定义
+ * =======================================================*/
+const STATUS = [
+  { key:'todo',      label:'未开始', cls:'s-todo' },
+  { key:'doing',     label:'进行中', cls:'s-doing' },
+  { key:'done',      label:'已完成', cls:'s-done' },
+  { key:'blocked',   label:'已阻塞', cls:'s-blocked' },
+  { key:'cancelled', label:'已取消', cls:'s-cancel' }
+];
+const STATUS_MAP = Object.fromEntries(STATUS.map(s=>[s.key,s]));
+
+/* =========================================================
+ * 数据 & 持久化
+ * =======================================================*/
+let DATA = null;
+let fileHandle = null;          // File System Access API 句柄
+let saveTimer = null;
+let dirty = false;
+
+const LS_KEY = 'milestone_data_v1';
+const IDB_DB = 'milestone-db';
+const IDB_STORE = 'handles';
+
+/* IndexedDB：用于跨刷新持久化 FileSystemHandle */
+function idbOpen(){
+  return new Promise((res,rej)=>{
+    const req = indexedDB.open(IDB_DB, 1);
+    req.onupgradeneeded = ()=> req.result.createObjectStore(IDB_STORE);
+    req.onsuccess = ()=> res(req.result);
+    req.onerror = ()=> rej(req.error);
+  });
+}
+async function idbSet(key, val){
+  const db = await idbOpen();
+  return new Promise((res,rej)=>{
+    const tx = db.transaction(IDB_STORE,'readwrite');
+    tx.objectStore(IDB_STORE).put(val, key);
+    tx.oncomplete = ()=>res();
+    tx.onerror = ()=>rej(tx.error);
+  });
+}
+async function idbGet(key){
+  const db = await idbOpen();
+  return new Promise((res,rej)=>{
+    const tx = db.transaction(IDB_STORE,'readonly');
+    const r = tx.objectStore(IDB_STORE).get(key);
+    r.onsuccess = ()=>res(r.result || null);
+    r.onerror = ()=>rej(r.error);
+  });
+}
+
+/* =========================================================
+ * 工具
+ * =======================================================*/
+const $ = sel => document.querySelector(sel);
+const uid = (p='id') => p + '-' + Math.random().toString(36).slice(2,8) + Date.now().toString(36).slice(-3);
+function toast(msg, type=''){
+  const el = $('#toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (type ? ' '+type : '');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=> el.className = 'toast'+(type?' '+type:''), 1800);
+}
+function setStatus(text, kind=''){
+  $('#statusText').textContent = text;
+  $('#statusTip').className = 'status-tip ' + kind;
+}
+function isFsApiSupported(){ return 'showOpenFilePicker' in window; }
+
+/* 简单模态输入框 */
+function modalPrompt(title, defaultVal=''){
+  return new Promise(resolve=>{
+    $('#modalTitle').textContent = title;
+    $('#modalInput').value = defaultVal;
+    $('#modalMask').hidden = false;
+    setTimeout(()=>$('#modalInput').focus(),50);
+    const ok = ()=>{ cleanup(); resolve($('#modalInput').value.trim()); };
+    const cancel = ()=>{ cleanup(); resolve(null); };
+    function onKey(e){
+      if(e.key==='Enter') ok();
+      else if(e.key==='Escape') cancel();
+    }
+    function cleanup(){
+      $('#modalMask').hidden = true;
+      $('#modalOk').onclick = null;
+      $('#modalCancel').onclick = null;
+      document.removeEventListener('keydown', onKey);
+    }
+    $('#modalOk').onclick = ok;
+    $('#modalCancel').onclick = cancel;
+    document.addEventListener('keydown', onKey);
+  });
+}
+
+/* =========================================================
+ * 文件读写
+ * =======================================================*/
+async function bindFile(){
+  if(!isFsApiSupported()){
+    toast('当前浏览器不支持，请使用 Chrome/Edge', 'err');
+    return;
+  }
+  try{
+    const [h] = await window.showOpenFilePicker({
+      types:[{description:'JSON', accept:{'application/json':['.json']}}],
+      multiple:false
+    });
+    fileHandle = h;
+    await idbSet('tasksHandle', h);
+    await loadFromFile();
+    toast('已绑定文件');
+  }catch(err){
+    if(err && err.name==='AbortError') return;
+    console.error(err);
+    toast('绑定失败：'+err.message, 'err');
+  }
+}
+
+async function ensurePermission(handle, mode='readwrite'){
+  if(!handle) return false;
+  const opts = { mode };
+  if(await handle.queryPermission(opts) === 'granted') return true;
+  if(await handle.requestPermission(opts) === 'granted') return true;
+  return false;
+}
+
+async function loadFromFile(){
+  if(!fileHandle){ return false; }
+  if(!await ensurePermission(fileHandle,'read')){
+    setStatus('文件未授权读取', 'err'); return false;
+  }
+  try{
+    const file = await fileHandle.getFile();
+    const text = await file.text();
+    DATA = JSON.parse(text);
+    normalizeData(DATA);
+    render();
+    setStatus('已绑定 · '+fileHandle.name, 'ok');
+    saveLocalSnapshot();
+    return true;
+  }catch(err){
+    console.error(err);
+    setStatus('读取失败：'+err.message, 'err');
+    return false;
+  }
+}
+
+async function saveToFile(silent=false){
+  if(!DATA) return;
+  saveLocalSnapshot();
+  if(!fileHandle){
+    if(!silent) toast('未绑定文件，已临时保存到本地缓存', 'err');
+    return;
+  }
+  if(!await ensurePermission(fileHandle,'readwrite')){
+    if(!silent) toast('未获得写入权限', 'err');
+    return;
+  }
+  try{
+    DATA.updatedAt = new Date().toISOString();
+    const w = await fileHandle.createWritable();
+    await w.write(JSON.stringify(DATA, null, 2));
+    await w.close();
+    dirty = false;
+    if(!silent) toast('已保存到 '+fileHandle.name);
+    setStatus('已绑定 · '+fileHandle.name+' · 已保存', 'ok');
+  }catch(err){
+    console.error(err);
+    toast('保存失败：'+err.message, 'err');
+  }
+}
+
+function saveLocalSnapshot(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(DATA)); }catch(e){}
+}
+function loadLocalSnapshot(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return null;
+    return JSON.parse(raw);
+  }catch{ return null; }
+}
+
+/* 防抖自动保存 */
+function scheduleSave(){
+  dirty = true;
+  saveLocalSnapshot();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=> saveToFile(true), 600);
+}
+
+/* =========================================================
+ * 数据规范化（兼容老/缺字段数据）
+ * =======================================================*/
+function normalizeData(d){
+  if(!d || typeof d !== 'object') return;
+  d.title    = d.title || '项目里程碑';
+  d.subtitle = d.subtitle || '';
+  d.months   = Array.isArray(d.months) ? d.months : [];
+  for(const m of d.months){
+    m.id = m.id || uid('m');
+    m.name = m.name || '未命名月份';
+    m.label = m.label || '';
+    m.categories = Array.isArray(m.categories) ? m.categories : [];
+    for(const c of m.categories){
+      c.id = c.id || uid('c');
+      c.name = c.name || '未命名分类';
+      c.tasks = Array.isArray(c.tasks) ? c.tasks : [];
+      for(const t of c.tasks){
+        t.id = t.id || uid('t');
+        t.text = t.text || '';
+        t.status = STATUS_MAP[t.status] ? t.status : 'todo';
+        t.progress = clampPct(t.progress);
+        t.note = t.note || '';
+      }
+    }
+  }
+}
+function clampPct(v){
+  v = Number(v);
+  if(!Number.isFinite(v)) return 0;
+  return Math.max(0, Math.min(100, Math.round(v)));
+}
+
+/* =========================================================
+ * 渲染
+ * =======================================================*/
+function render(){
+  if(!DATA){ return; }
+  $('#pageTitle').textContent = DATA.title || '项目里程碑';
+  $('#pageSubtitle').textContent = DATA.subtitle || '';
+
+  const root = $('#timeline');
+  root.innerHTML = '';
+
+  if(!DATA.months.length){
+    root.innerHTML = `<div class="empty">还没有任何月份，点击下方「添加月份」开始规划吧 →</div>`;
+  }
+
+  for(const month of DATA.months){
+    root.appendChild(renderMonth(month));
+  }
+  updateOverview();
+}
+
+function renderMonth(month){
+  const el = document.createElement('section');
+  el.className = 'month';
+  el.dataset.id = month.id;
+
+  const stats = collectStats(month);
+  const pct = stats.total ? Math.round(stats.done/stats.total*100) : 0;
+  if(stats.total>0 && stats.done===stats.total) el.classList.add('is-done');
+
+  el.innerHTML = `
+    <div class="month-head">
+      <div class="month-name" contenteditable="true" data-edit="month-name">${escapeHtml(month.name)}</div>
+      <div class="month-label" contenteditable="true" data-edit="month-label">${escapeHtml(month.label||'')}</div>
+      <div class="month-bar"><span style="width:${pct}%"></span></div>
+      <div class="month-pct">${stats.done}/${stats.total} · ${pct}%</div>
+      <div class="month-actions">
+        <button class="icon-btn" title="新增分类" data-act="add-cat">＋</button>
+        <button class="icon-btn danger" title="删除月份" data-act="del-month">🗑</button>
+      </div>
+    </div>
+    <div class="cats"></div>
+    <div class="add-row">
+      <button class="btn ghost" data-act="add-cat-bottom"><span class="ico">＋</span><span>新增分类</span></button>
+    </div>
+  `;
+
+  const catsBox = el.querySelector('.cats');
+  for(const cat of month.categories){
+    catsBox.appendChild(renderCategory(month, cat));
+  }
+
+  // 分类拖拽容器（统一在 render 末尾由 bindOrderableContainer 绑定，这里不再绑）
+
+  // 月份名/标签编辑
+  el.querySelector('[data-edit="month-name"]').addEventListener('blur', e=>{
+    const v = e.target.textContent.trim() || '未命名月份';
+    if(v !== month.name){ month.name = v; scheduleSave(); }
+  });
+  el.querySelector('[data-edit="month-label"]').addEventListener('blur', e=>{
+    const v = e.target.textContent.trim();
+    if(v !== month.label){ month.label = v; scheduleSave(); }
+  });
+
+  // 月份操作
+  el.addEventListener('click', async e=>{
+    const btn = e.target.closest('[data-act]');
+    if(!btn) return;
+    const act = btn.dataset.act;
+    if(act==='add-cat' || act==='add-cat-bottom'){
+      const name = await modalPrompt('新增分类', '');
+      if(name===null) return;
+      month.categories.push({ id:uid('c'), name:name||'未命名分类', tasks:[] });
+      scheduleSave(); render();
+    }else if(act==='del-month'){
+      if(confirm(`确定删除「${month.name}」整个月份？`)){
+        DATA.months = DATA.months.filter(m=>m.id!==month.id);
+        scheduleSave(); render();
+      }
+    }
+  });
+
+  return el;
+}
+
+function renderCategory(month, cat){
+  const el = document.createElement('div');
+  el.className = 'category';
+  el.dataset.id = cat.id;
+  el.draggable = true;
+
+  const stats = collectStatsCat(cat);
+
+  el.innerHTML = `
+    <div class="cat-head">
+      <span class="tag">CAT</span>
+      <div class="cat-name" contenteditable="true">${escapeHtml(cat.name)}</div>
+      <div class="cat-stats">${stats.done}/${stats.total}</div>
+      <div class="cat-actions">
+        <button class="icon-btn" title="新增任务" data-act="add-task">＋</button>
+        <button class="icon-btn danger" title="删除分类" data-act="del-cat">🗑</button>
+      </div>
+    </div>
+    <div class="tasks"></div>
+    <div class="add-row">
+      <button class="btn ghost" data-act="add-task-bottom"><span class="ico">＋</span><span>新增任务</span></button>
+    </div>
+  `;
+
+  const tasksBox = el.querySelector('.tasks');
+  for(const t of cat.tasks){
+    tasksBox.appendChild(renderTask(cat, t));
+  }
+
+  // 任务拖拽（统一在 render 末尾由 bindOrderableContainer 绑定，这里不再绑）
+
+  // 分类名编辑
+  el.querySelector('.cat-name').addEventListener('blur', e=>{
+    const v = e.target.textContent.trim() || '未命名分类';
+    if(v !== cat.name){ cat.name = v; scheduleSave(); }
+  });
+
+  // 分类操作
+  el.addEventListener('click', async e=>{
+    const btn = e.target.closest('[data-act]');
+    if(!btn) return;
+    const act = btn.dataset.act;
+    if(act==='add-task' || act==='add-task-bottom'){
+      const text = await modalPrompt('新增任务', '');
+      if(text===null) return;
+      cat.tasks.push({
+        id:uid('t'), text:text||'新任务', status:'todo', progress:0, note:''
+      });
+      scheduleSave(); render();
+    }else if(act==='del-cat'){
+      if(confirm(`确定删除分类「${cat.name}」？其下任务都会被清除`)){
+        month.categories = month.categories.filter(c=>c.id!==cat.id);
+        scheduleSave(); render();
+      }
+    }
+  });
+
+  return el;
+}
+
+function renderTask(cat, task){
+  const el = document.createElement('div');
+  el.className = 'task ' + (task.status==='done' ? 's-done-row' : '') + (task.status==='cancelled' ? ' s-cancel-row' : '');
+  el.dataset.id = task.id;
+  el.draggable = true;
+
+  const cur = STATUS_MAP[task.status] || STATUS_MAP.todo;
+  el.innerHTML = `
+    <span class="drag-handle" title="拖动排序">⋮⋮</span>
+    <span class="status-pill ${cur.cls}" data-act="cycle-status" title="点击切换状态（右键反向）">${cur.label}</span>
+    <div class="task-body">
+      <div class="task-text" contenteditable="true">${escapeHtml(task.text)}</div>
+      <div class="task-meta">
+        <div class="progress" title="进度">
+          <input type="range" min="0" max="100" step="5" value="${task.progress||0}" style="--p:${task.progress||0}%" />
+          <span class="pct">${task.progress||0}%</span>
+        </div>
+        <button class="icon-btn" data-act="toggle-note" title="备注">📝</button>
+      </div>
+      <textarea class="note" placeholder="备注 / 进展..." ${task.note ? '' : 'hidden'}>${escapeHtml(task.note||'')}</textarea>
+    </div>
+    <div class="task-actions">
+      <button class="icon-btn danger" data-act="del-task" title="删除任务">🗑</button>
+    </div>
+  `;
+
+  const pill   = el.querySelector('.status-pill');
+  const text   = el.querySelector('.task-text');
+  const range  = el.querySelector('input[type=range]');
+  const pctTxt = el.querySelector('.pct');
+  const note   = el.querySelector('.note');
+
+  // 状态循环切换：左键正向，右键反向
+  pill.addEventListener('click', ()=> cycleStatus(task, 1, el));
+  pill.addEventListener('contextmenu', e=>{ e.preventDefault(); cycleStatus(task,-1,el); });
+
+  // 文本编辑
+  text.addEventListener('blur', ()=>{
+    const v = text.textContent.trim();
+    if(v !== task.text){ task.text = v; scheduleSave(); updateOverview(); }
+  });
+  text.addEventListener('keydown', e=>{
+    if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); text.blur(); }
+  });
+
+  // 进度
+  range.addEventListener('input', ()=>{
+    const v = clampPct(range.value);
+    task.progress = v;
+    range.style.setProperty('--p', v+'%');
+    pctTxt.textContent = v+'%';
+    // 100% 自动置为已完成；从已完成回退则置为进行中
+    if(v===100 && task.status!=='done'){ task.status = 'done'; refreshTaskUI(el, task); }
+    else if(v<100 && task.status==='done'){ task.status = 'doing'; refreshTaskUI(el, task); }
+    else if(v>0 && task.status==='todo'){ task.status='doing'; refreshTaskUI(el, task); }
+    scheduleSave(); updateOverview();
+  });
+
+  // 备注
+  note.addEventListener('input', ()=>{
+    task.note = note.value;
+    scheduleSave();
+  });
+
+  // 行内操作
+  el.addEventListener('click', e=>{
+    const btn = e.target.closest('[data-act]');
+    if(!btn) return;
+    const act = btn.dataset.act;
+    if(act==='del-task'){
+      if(confirm('确定删除这条任务？')){
+        cat.tasks = cat.tasks.filter(t=>t.id!==task.id);
+        scheduleSave(); render();
+      }
+    }else if(act==='toggle-note'){
+      note.hidden = !note.hidden;
+      if(!note.hidden) note.focus();
+    }
+  });
+
+  return el;
+}
+
+function refreshTaskUI(el, task){
+  const cur = STATUS_MAP[task.status];
+  const pill = el.querySelector('.status-pill');
+  pill.className = 'status-pill ' + cur.cls;
+  pill.textContent = cur.label;
+  el.classList.toggle('s-done-row', task.status==='done');
+  el.classList.toggle('s-cancel-row', task.status==='cancelled');
+}
+
+function cycleStatus(task, dir, el){
+  const idx = STATUS.findIndex(s=>s.key===task.status);
+  const next = (idx + dir + STATUS.length) % STATUS.length;
+  task.status = STATUS[next].key;
+  // 状态联动进度
+  if(task.status==='done') task.progress = 100;
+  else if(task.status==='todo') task.progress = 0;
+  refreshTaskUI(el, task);
+  // 进度条 & 文本
+  const range = el.querySelector('input[type=range]');
+  const pctTxt = el.querySelector('.pct');
+  range.value = task.progress;
+  range.style.setProperty('--p', task.progress+'%');
+  pctTxt.textContent = task.progress+'%';
+  scheduleSave();
+  updateOverview();
+  // 月份进度也需更新（重新渲染头部进度条）
+  // 简单起见，整页更新月份进度条与统计
+  updateMonthBars();
+}
+
+function updateMonthBars(){
+  for(const m of DATA.months){
+    const el = document.querySelector(`.month[data-id="${m.id}"]`);
+    if(!el) continue;
+    const stats = collectStats(m);
+    const pct = stats.total ? Math.round(stats.done/stats.total*100) : 0;
+    el.querySelector('.month-bar > span').style.width = pct+'%';
+    el.querySelector('.month-pct').textContent = `${stats.done}/${stats.total} · ${pct}%`;
+    el.classList.toggle('is-done', stats.total>0 && stats.done===stats.total);
+    // 分类统计
+    for(const c of m.categories){
+      const ce = el.querySelector(`.category[data-id="${c.id}"] .cat-stats`);
+      if(ce){
+        const cs = collectStatsCat(c);
+        ce.textContent = `${cs.done}/${cs.total}`;
+      }
+    }
+  }
+}
+
+/* =========================================================
+ * 拖拽排序（高性能版）
+ *  - rAF 节流 dragover，避免每帧重排
+ *  - 仅当目标位置变化时才插入 DOM
+ *  - drop 后只更新数据数组，不再触发整页 render，避免视觉卡顿
+ * =======================================================*/
+function getDragAfterElement(container, itemSel, y){
+  const els = container.querySelectorAll(itemSel+':not(.dragging)');
+  let closestEl = null;
+  let closestOffset = Number.NEGATIVE_INFINITY;
+  for(const child of els){
+    const box = child.getBoundingClientRect();
+    const offset = y - box.top - box.height/2;
+    if(offset < 0 && offset > closestOffset){
+      closestOffset = offset;
+      closestEl = child;
+    }
+  }
+  return closestEl;
+}
+
+function bindOrderableContainer(container, itemSel, dataArrayGetter){
+  // 同一个容器避免重复绑定（理论上 render 会创建新节点，这里多一道保险）
+  if(container._dndBound) return;
+  container._dndBound = true;
+
+  let dragging = null;
+  let pendingY = 0;
+  let rafPending = false;
+  let lastAfter = undefined;
+
+  container.addEventListener('dragstart', e=>{
+    const item = e.target.closest(itemSel);
+    if(!item || item.parentNode !== container) return;
+    dragging = item;
+    item.classList.add('dragging');
+    document.body.classList.add('is-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    // 必须 setData 才能在某些浏览器(Firefox/Safari)正常拖动
+    try{ e.dataTransfer.setData('text/plain', item.dataset.id || ''); }catch{}
+  });
+
+  container.addEventListener('dragover', e=>{
+    if(!dragging) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    pendingY = e.clientY;
+    if(rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(()=>{
+      rafPending = false;
+      if(!dragging) return;
+      const after = getDragAfterElement(container, itemSel, pendingY);
+      // 只在目标位置变化时才操作 DOM，避免反复 reflow
+      if(after === lastAfter) return;
+      lastAfter = after;
+      if(after == null){
+        if(container.lastElementChild !== dragging) container.appendChild(dragging);
+      }else if(after !== dragging.nextSibling){
+        container.insertBefore(dragging, after);
+      }
+    });
+  });
+
+  container.addEventListener('drop', e=>{
+    if(!dragging) return;
+    e.preventDefault();
+    // 直接根据当前 DOM 顺序回写数据数组（无需重渲染）
+    const arr = dataArrayGetter();
+    const ids = [...container.querySelectorAll(itemSel)].map(x=>x.dataset.id);
+    arr.sort((a,b)=> ids.indexOf(a.id) - ids.indexOf(b.id));
+    scheduleSave();
+  });
+
+  container.addEventListener('dragend', ()=>{
+    if(dragging) dragging.classList.remove('dragging');
+    document.body.classList.remove('is-dragging');
+    dragging = null;
+    lastAfter = undefined;
+    rafPending = false;
+  });
+}
+
+/* =========================================================
+ * 统计
+ * =======================================================*/
+function collectStats(month){
+  let total=0, done=0;
+  for(const c of month.categories){
+    for(const t of c.tasks){
+      total++;
+      if(t.status==='done') done++;
+    }
+  }
+  return {total,done};
+}
+function collectStatsCat(cat){
+  let total=cat.tasks.length, done=0;
+  for(const t of cat.tasks) if(t.status==='done') done++;
+  return {total,done};
+}
+function updateOverview(){
+  const counts = {todo:0,doing:0,done:0,blocked:0,cancelled:0};
+  for(const m of DATA.months) for(const c of m.categories) for(const t of c.tasks){
+    counts[t.status] = (counts[t.status]||0)+1;
+  }
+  document.querySelectorAll('#overview .num').forEach(el=>{
+    el.textContent = counts[el.dataset.key] || 0;
+  });
+}
+
+/* =========================================================
+ * 工具：转义
+ * =======================================================*/
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+/* =========================================================
+ * 顶层事件
+ * =======================================================*/
+$('#btnBind').addEventListener('click', bindFile);
+$('#btnSave').addEventListener('click', ()=> saveToFile(false));
+$('#btnReload').addEventListener('click', async ()=>{
+  if(!fileHandle){ toast('未绑定文件', 'err'); return; }
+  await loadFromFile(); toast('已从文件重载');
+});
+$('#btnExport').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(DATA, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'tasks.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+});
+$('#btnImport').addEventListener('click', ()=> $('#fileImport').click());
+$('#fileImport').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const text = await f.text();
+    DATA = JSON.parse(text);
+    normalizeData(DATA);
+    render(); scheduleSave();
+    toast('已导入');
+  }catch(err){ toast('导入失败：'+err.message,'err'); }
+  e.target.value = '';
+});
+$('#btnAddMonth').addEventListener('click', async ()=>{
+  const name = await modalPrompt('新增月份', '');
+  if(name===null) return;
+  const id = uid('m');
+  DATA = DATA || { title:'项目里程碑', subtitle:'', months:[] };
+  DATA.months.push({
+    id, name: name || '新月份', label:'',
+    categories: []
+  });
+  scheduleSave(); render();
+});
+// 标题/副标题 编辑
+$('#pageTitle').addEventListener('input', ()=>{
+  if(!DATA) return;
+  DATA.title = $('#pageTitle').textContent.trim();
+  scheduleSave();
+});
+$('#pageSubtitle').addEventListener('input', ()=>{
+  if(!DATA) return;
+  DATA.subtitle = $('#pageSubtitle').textContent.trim();
+  scheduleSave();
+});
+$('#pageTitle').setAttribute('contenteditable','true');
+$('#pageSubtitle').setAttribute('contenteditable','true');
+
+/* 离开页面前确保保存 */
+window.addEventListener('beforeunload', ()=>{
+  saveLocalSnapshot();
+});
+
+/* =========================================================
+ * 用我们写得最简洁的拖拽实现 —— 改造 renderMonth/renderCategory 内的 enableDnD 使用 bindOrderableContainer
+ * =======================================================*/
+// 由于上面 renderMonth/renderCategory 内调用了 enableDnD（旧接口），统一改为后绑定方式：
+const _origRender = render;
+render = function(){
+  _origRender();
+  // 给所有拖拽容器绑定一致的实现
+  document.querySelectorAll('.month').forEach(monthEl=>{
+    const monthId = monthEl.dataset.id;
+    const month = DATA.months.find(m=>m.id===monthId);
+    if(!month) return;
+    bindOrderableContainer(monthEl.querySelector('.cats'), '.category', ()=>month.categories);
+    monthEl.querySelectorAll('.category').forEach(catEl=>{
+      const catId = catEl.dataset.id;
+      const cat = month.categories.find(c=>c.id===catId);
+      if(!cat) return;
+      bindOrderableContainer(catEl.querySelector('.tasks'), '.task', ()=>cat.tasks);
+    });
+  });
+};
+
+/* =========================================================
+ * 启动
+ * =======================================================*/
+// 冷启动时（用户尚未绑定任何文件、且没有本地缓存）尝试拉取的默认数据文件
+const DEFAULT_DATA_FILE = 'tasks_template.json';
+
+(async function init(){
+  // 1) 尝试恢复上次的文件句柄
+  if(isFsApiSupported()){
+    try{
+      const h = await idbGet('tasksHandle');
+      if(h){
+        fileHandle = h;
+        // 不主动请求权限，等用户点击时再请求；先尝试 query
+        const perm = await h.queryPermission({mode:'read'});
+        if(perm === 'granted'){
+          await loadFromFile();
+        }else{
+          setStatus('已记住文件 · 点击「绑定」或「重载」授权', 'warn');
+          // 用本地缓存先渲染
+          DATA = loadLocalSnapshot();
+          if(!DATA){
+            const r = await fetch(DEFAULT_DATA_FILE).catch(()=>null);
+            if(r && r.ok) DATA = await r.json();
+          }
+          if(DATA){ normalizeData(DATA); render(); }
+        }
+      }else{
+        // 没有句柄，先尝试通过 http 抓默认模板
+        const r = await fetch(DEFAULT_DATA_FILE).catch(()=>null);
+        if(r && r.ok){
+          DATA = await r.json();
+          normalizeData(DATA); render();
+          setStatus('未绑定 · 编辑后请点击「绑定 JSON 文件」以自动写回', 'warn');
+        }else{
+          DATA = loadLocalSnapshot() || { title:'项目里程碑', subtitle:'', months:[] };
+          normalizeData(DATA); render();
+          setStatus('未绑定文件', 'warn');
+        }
+      }
+    }catch(err){
+      console.error(err);
+      DATA = loadLocalSnapshot() || { title:'项目里程碑', subtitle:'', months:[] };
+      normalizeData(DATA); render();
+    }
+  }else{
+    // 不支持 FS API（比如 Safari）
+    setStatus('当前浏览器不支持自动写文件，请使用 Chrome/Edge', 'err');
+    const r = await fetch(DEFAULT_DATA_FILE).catch(()=>null);
+    if(r && r.ok){ DATA = await r.json(); }
+    else DATA = loadLocalSnapshot() || { title:'项目里程碑', subtitle:'', months:[] };
+    normalizeData(DATA); render();
+  }
+})();
+</script>
+</body>
+</html>
