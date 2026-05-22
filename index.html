@@ -355,6 +355,77 @@
   .modal input:focus,.modal textarea:focus{border-color:var(--neon-cyan)}
   .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 
+  /* === 任务编辑/新增弹窗 === */
+  .modal.modal-task{ max-width:560px; }
+  .modal.modal-task .form-row{
+    display:flex;flex-direction:column;gap:6px;margin-bottom:12px;
+  }
+  .modal.modal-task .form-row.row-2col{
+    flex-direction:row;gap:10px;
+  }
+  .modal.modal-task .form-row.row-2col > .form-row{flex:1;margin-bottom:0}
+  .modal.modal-task label{
+    font-size:10px;letter-spacing:.25em;color:var(--text-2);text-transform:uppercase;
+  }
+  .modal.modal-task select{
+    width:100%;background:var(--bg-2);border:1px solid var(--line);
+    color:var(--text-0);padding:8px 10px;border-radius:6px;font-family:inherit;
+    outline:none;cursor:pointer;
+    appearance:none;-webkit-appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,var(--text-2) 50%),linear-gradient(135deg,var(--text-2) 50%,transparent 50%);
+    background-position:calc(100% - 16px) 14px, calc(100% - 11px) 14px;
+    background-size:5px 5px,5px 5px;
+    background-repeat:no-repeat;
+    padding-right:28px;
+  }
+  .modal.modal-task select:focus{border-color:var(--neon-cyan)}
+  .modal.modal-task textarea{min-height:64px;resize:vertical}
+  /* 状态按钮组 */
+  .status-group{display:flex;gap:6px;flex-wrap:wrap}
+  .status-group .opt{
+    cursor:pointer;user-select:none;
+    font-size:10px;letter-spacing:.18em;
+    padding:6px 10px;border-radius:4px;border:1px solid var(--line);
+    color:var(--text-1);background:rgba(255,255,255,.02);
+    text-transform:uppercase;transition:all .15s;
+  }
+  .status-group .opt:hover{filter:brightness(1.2)}
+  .status-group .opt.active.s-todo   {color:var(--text-0);     border-color:var(--text-1)}
+  .status-group .opt.active.s-doing  {color:var(--neon-cyan);  border-color:var(--neon-cyan);  background:rgba(0,240,255,.08); box-shadow:0 0 10px rgba(0,240,255,.25)}
+  .status-group .opt.active.s-done   {color:var(--neon-green); border-color:var(--neon-green); background:rgba(57,255,140,.08); box-shadow:0 0 10px rgba(57,255,140,.25)}
+  .status-group .opt.active.s-blocked{color:var(--neon-orange);border-color:var(--neon-orange);background:rgba(255,159,67,.08); box-shadow:0 0 10px rgba(255,159,67,.25)}
+  .status-group .opt.active.s-cancel {color:var(--neon-red);   border-color:var(--neon-red);   background:rgba(255,77,109,.08)}
+  /* 进度滑杆（弹窗内） */
+  .modal.modal-task .progress-row{display:flex;align-items:center;gap:10px}
+  .modal.modal-task input[type=range]{
+    -webkit-appearance:none;appearance:none;
+    flex:1;height:4px;border-radius:2px;
+    background:linear-gradient(90deg, var(--neon-cyan) var(--p,0%), rgba(255,255,255,.1) var(--p,0%));
+    outline:none;cursor:pointer;
+  }
+  .modal.modal-task input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:14px;height:14px;border-radius:50%;
+    background:var(--neon-cyan);box-shadow:0 0 8px var(--neon-cyan);
+    border:0;cursor:pointer;
+  }
+  .modal.modal-task .progress-row .pct{min-width:42px;text-align:right;color:var(--neon-cyan);font-size:12px}
+  /* 内联新建分类输入 */
+  .new-cat-row{
+    display:flex;gap:6px;margin-top:8px;
+    animation:fadeIn .15s;
+  }
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .new-cat-row input{flex:1}
+  .new-cat-row .icon-btn{flex:none}
+  /* 弹窗左下危险操作 */
+  .modal-actions.with-danger{justify-content:space-between}
+  .modal-actions .btn.danger{border-color:var(--neon-red);color:var(--neon-red)}
+  .modal-actions .btn.danger:hover{box-shadow:0 0 10px var(--neon-red)}
+  /* 内嵌错误提示 */
+  .form-err{color:var(--neon-red);font-size:11px;letter-spacing:.1em;margin-top:4px;display:none}
+  .form-err.show{display:block}
+
   /* 右下提示 */
   .toast{
     position:fixed;right:20px;bottom:20px;z-index:60;
@@ -417,7 +488,7 @@
   </div>
 </div>
 
-<!-- 模态框（用于输入新月份名等） -->
+<!-- 模态框（用于输入新月份名等简单 prompt） -->
 <div class="modal-mask" id="modalMask" hidden>
   <div class="modal">
     <h3 id="modalTitle">输入</h3>
@@ -425,6 +496,61 @@
     <div class="modal-actions">
       <button class="btn ghost" id="modalCancel">取消</button>
       <button class="btn primary" id="modalOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 任务编辑/新增弹窗 -->
+<div class="modal-mask" id="taskDialog" hidden>
+  <div class="modal modal-task">
+    <h3 id="tdTitle">新增任务</h3>
+
+    <div class="form-row">
+      <label for="tdText">任务描述</label>
+      <textarea id="tdText" placeholder="例如：完成 XXX 模块的接口对接..."></textarea>
+      <div class="form-err" id="tdTextErr">请输入任务描述</div>
+    </div>
+
+    <div class="form-row">
+      <label>状态</label>
+      <div class="status-group" id="tdStatus"></div>
+    </div>
+
+    <div class="form-row">
+      <label>进度</label>
+      <div class="progress-row">
+        <input type="range" id="tdProgress" min="0" max="100" step="5" value="0" />
+        <span class="pct" id="tdProgressPct">0%</span>
+      </div>
+    </div>
+
+    <div class="form-row row-2col">
+      <div class="form-row">
+        <label for="tdMonth">归属月份</label>
+        <select id="tdMonth"></select>
+      </div>
+      <div class="form-row">
+        <label for="tdCategory">归属分类</label>
+        <select id="tdCategory"></select>
+      </div>
+    </div>
+    <div class="new-cat-row" id="tdNewCatRow" hidden>
+      <input id="tdNewCatInput" type="text" placeholder="输入新分类名称，回车确认" />
+      <button class="icon-btn" id="tdNewCatOk" title="创建">✓</button>
+      <button class="icon-btn danger" id="tdNewCatCancel" title="取消">✕</button>
+    </div>
+
+    <div class="form-row">
+      <label for="tdNote">备注 / 进展（可选）</label>
+      <textarea id="tdNote" placeholder="例如：依赖 A 团队 6/15 提供..."></textarea>
+    </div>
+
+    <div class="modal-actions with-danger">
+      <button class="btn danger" id="tdDelete" hidden>🗑 删除</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn ghost" id="tdCancel">取消</button>
+        <button class="btn primary" id="tdOk">保存</button>
+      </div>
     </div>
   </div>
 </div>
@@ -525,6 +651,269 @@ function modalPrompt(title, defaultVal=''){
     $('#modalCancel').onclick = cancel;
     document.addEventListener('keydown', onKey);
   });
+}
+
+/* =========================================================
+ * 任务编辑/新增弹窗（增强）
+ *  - mode: 'create' | 'edit'
+ *  - ctx:  create => { month, cat? }     // cat 可选；不传则需用户在弹窗里选
+ *          edit   => { month, cat, task }
+ *  - 支持选择月份/分类来"搬家"，分类下拉里有「+ 新建分类」入口
+ * =======================================================*/
+const NEW_CAT_VALUE = '__NEW_CAT__';
+
+function openTaskDialog(mode, ctx){
+  const dlg = $('#taskDialog');
+  const titleEl = $('#tdTitle');
+  const textEl = $('#tdText');
+  const textErr = $('#tdTextErr');
+  const statusBox = $('#tdStatus');
+  const rangeEl = $('#tdProgress');
+  const pctEl = $('#tdProgressPct');
+  const monthSel = $('#tdMonth');
+  const catSel = $('#tdCategory');
+  const newCatRow = $('#tdNewCatRow');
+  const newCatInput = $('#tdNewCatInput');
+  const noteEl = $('#tdNote');
+  const delBtn = $('#tdDelete');
+  const okBtn = $('#tdOk');
+  const cancelBtn = $('#tdCancel');
+
+  // 初始值
+  const isEdit = mode === 'edit';
+  titleEl.textContent = isEdit ? '编辑任务' : '新增任务';
+  delBtn.hidden = !isEdit;
+  textErr.classList.remove('show');
+  newCatRow.hidden = true;
+  newCatInput.value = '';
+
+  // 状态按钮组渲染
+  statusBox.innerHTML = STATUS.map(s=>`
+    <span class="opt ${s.cls}" data-key="${s.key}">${s.label}</span>
+  `).join('');
+
+  // 月份下拉
+  monthSel.innerHTML = DATA.months.map(m=>
+    `<option value="${m.id}">${escapeHtml(m.name)}${m.label?'  ('+escapeHtml(m.label)+')':''}</option>`
+  ).join('');
+
+  // 初值
+  let curStatus = isEdit ? ctx.task.status : 'todo';
+  let curProgress = isEdit ? (ctx.task.progress||0) : 0;
+  let curMonthId = (ctx.month && ctx.month.id) || (DATA.months[0] && DATA.months[0].id) || '';
+  let curCatId = (ctx.cat && ctx.cat.id) || '';
+
+  textEl.value = isEdit ? (ctx.task.text||'') : '';
+  noteEl.value = isEdit ? (ctx.task.note||'') : '';
+  rangeEl.value = curProgress;
+  rangeEl.style.setProperty('--p', curProgress+'%');
+  pctEl.textContent = curProgress+'%';
+  monthSel.value = curMonthId;
+
+  // 状态高亮
+  function applyStatusUI(){
+    statusBox.querySelectorAll('.opt').forEach(o=>{
+      o.classList.toggle('active', o.dataset.key === curStatus);
+    });
+  }
+  applyStatusUI();
+
+  // 重新填充分类下拉（依据当前月份）
+  function refillCategorySelect(preferCatId){
+    const m = DATA.months.find(x=>x.id===curMonthId);
+    const cats = m ? m.categories : [];
+    catSel.innerHTML = cats.map(c=>
+      `<option value="${c.id}">${escapeHtml(c.name)}</option>`
+    ).join('') + `<option value="${NEW_CAT_VALUE}">+ 新建分类...</option>`;
+    if(preferCatId && cats.some(c=>c.id===preferCatId)){
+      catSel.value = preferCatId;
+      curCatId = preferCatId;
+    }else if(cats.length){
+      catSel.value = cats[0].id;
+      curCatId = cats[0].id;
+    }else{
+      // 没有分类，自动展开新建输入
+      catSel.value = NEW_CAT_VALUE;
+      curCatId = '';
+      showNewCatRow();
+    }
+  }
+  refillCategorySelect(curCatId);
+
+  function showNewCatRow(){
+    newCatRow.hidden = false;
+    setTimeout(()=>newCatInput.focus(), 50);
+  }
+  function hideNewCatRow(){
+    newCatRow.hidden = true;
+    newCatInput.value = '';
+  }
+
+  // 月份切换 -> 重渲染分类
+  monthSel.onchange = ()=>{
+    curMonthId = monthSel.value;
+    hideNewCatRow();
+    refillCategorySelect(null);
+  };
+  // 分类切换 -> 检测是否选择了"新建"
+  catSel.onchange = ()=>{
+    if(catSel.value === NEW_CAT_VALUE){
+      showNewCatRow();
+      curCatId = '';
+    }else{
+      hideNewCatRow();
+      curCatId = catSel.value;
+    }
+  };
+
+  // 新建分类：确认/取消
+  $('#tdNewCatOk').onclick = confirmNewCat;
+  $('#tdNewCatCancel').onclick = ()=>{
+    hideNewCatRow();
+    refillCategorySelect(null); // 回到第一个已存在的分类（若有）
+  };
+  newCatInput.onkeydown = e=>{
+    if(e.key==='Enter'){ e.preventDefault(); confirmNewCat(); }
+    else if(e.key==='Escape'){ e.preventDefault(); $('#tdNewCatCancel').click(); }
+  };
+  function confirmNewCat(){
+    const name = newCatInput.value.trim();
+    if(!name){ newCatInput.focus(); return; }
+    const m = DATA.months.find(x=>x.id===curMonthId);
+    if(!m) return;
+    const newCat = { id:uid('c'), name, tasks:[] };
+    m.categories.push(newCat);
+    scheduleSave();
+    hideNewCatRow();
+    refillCategorySelect(newCat.id); // 自动选中新建的
+  }
+
+  // 状态点击
+  statusBox.onclick = e=>{
+    const opt = e.target.closest('.opt');
+    if(!opt) return;
+    curStatus = opt.dataset.key;
+    applyStatusUI();
+    // 状态联动进度
+    if(curStatus==='done'){ curProgress = 100; }
+    else if(curStatus==='todo'){ curProgress = 0; }
+    rangeEl.value = curProgress;
+    rangeEl.style.setProperty('--p', curProgress+'%');
+    pctEl.textContent = curProgress+'%';
+  };
+
+  // 进度联动状态
+  rangeEl.oninput = ()=>{
+    curProgress = clampPct(rangeEl.value);
+    rangeEl.style.setProperty('--p', curProgress+'%');
+    pctEl.textContent = curProgress+'%';
+    if(curProgress===100 && curStatus!=='done'){ curStatus='done'; applyStatusUI(); }
+    else if(curProgress<100 && curStatus==='done'){ curStatus='doing'; applyStatusUI(); }
+    else if(curProgress>0 && curStatus==='todo'){ curStatus='doing'; applyStatusUI(); }
+  };
+
+  // 删除
+  delBtn.onclick = ()=>{
+    if(!isEdit) return;
+    if(!confirm('确定删除这条任务？')) return;
+    const m = ctx.month, c = ctx.cat;
+    c.tasks = c.tasks.filter(t=>t.id!==ctx.task.id);
+    // 同步回数据中（cat 是引用，直接生效；为兼容 sort 等，再通过 id 找回写）
+    const mRef = DATA.months.find(x=>x.id===m.id);
+    const cRef = mRef && mRef.categories.find(x=>x.id===c.id);
+    if(cRef) cRef.tasks = c.tasks;
+    closeDlg();
+    scheduleSave();
+    render();
+  };
+
+  // 取消 / 确定
+  cancelBtn.onclick = closeDlg;
+  okBtn.onclick = submit;
+
+  function submit(){
+    const text = textEl.value.trim();
+    if(!text){
+      textErr.classList.add('show');
+      textEl.focus();
+      return;
+    }
+    // 若用户在新建分类输入未确认，先确认一下
+    if(!newCatRow.hidden){
+      const name = newCatInput.value.trim();
+      if(name){ confirmNewCat(); }
+      else{
+        // 用户没填新分类名又留着输入框 -> 提示
+        newCatInput.focus();
+        return;
+      }
+    }
+    if(!curCatId){
+      // 仍没有有效分类（理论上不会到这）
+      alert('请先选择或创建一个分类');
+      return;
+    }
+
+    const targetMonth = DATA.months.find(m=>m.id===curMonthId);
+    const targetCat = targetMonth && targetMonth.categories.find(c=>c.id===curCatId);
+    if(!targetMonth || !targetCat){ alert('目标分类不存在'); return; }
+
+    const note = noteEl.value;
+
+    if(isEdit){
+      const oldCat = ctx.cat;
+      const t = ctx.task;
+      t.text = text;
+      t.status = curStatus;
+      t.progress = clampPct(curProgress);
+      t.note = note;
+      // 若变更归属，搬家
+      if(oldCat.id !== targetCat.id){
+        oldCat.tasks = oldCat.tasks.filter(x=>x.id!==t.id);
+        targetCat.tasks.push(t);
+      }
+    }else{
+      const newTask = {
+        id: uid('t'),
+        text,
+        status: curStatus,
+        progress: clampPct(curProgress),
+        note
+      };
+      targetCat.tasks.push(newTask);
+    }
+
+    closeDlg();
+    scheduleSave();
+    render();
+  }
+
+  // 键盘快捷键
+  function onKey(e){
+    if(e.key === 'Escape'){ e.preventDefault(); closeDlg(); }
+    else if((e.key === 'Enter') && (e.metaKey || e.ctrlKey)){ e.preventDefault(); submit(); }
+  }
+  document.addEventListener('keydown', onKey);
+
+  function closeDlg(){
+    dlg.hidden = true;
+    document.removeEventListener('keydown', onKey);
+    // 解绑临时 onclick，避免下次叠加
+    monthSel.onchange = null;
+    catSel.onchange = null;
+    statusBox.onclick = null;
+    rangeEl.oninput = null;
+    okBtn.onclick = null;
+    cancelBtn.onclick = null;
+    delBtn.onclick = null;
+    newCatInput.onkeydown = null;
+    $('#tdNewCatOk').onclick = null;
+    $('#tdNewCatCancel').onclick = null;
+  }
+
+  // 显示
+  dlg.hidden = false;
+  setTimeout(()=>textEl.focus(), 50);
 }
 
 /* =========================================================
@@ -768,7 +1157,7 @@ function renderCategory(month, cat){
 
   const tasksBox = el.querySelector('.tasks');
   for(const t of cat.tasks){
-    tasksBox.appendChild(renderTask(cat, t));
+    tasksBox.appendChild(renderTask(month, cat, t));
   }
 
   // 任务拖拽（统一在 render 末尾由 bindOrderableContainer 绑定，这里不再绑）
@@ -785,12 +1174,7 @@ function renderCategory(month, cat){
     if(!btn) return;
     const act = btn.dataset.act;
     if(act==='add-task' || act==='add-task-bottom'){
-      const text = await modalPrompt('新增任务', '');
-      if(text===null) return;
-      cat.tasks.push({
-        id:uid('t'), text:text||'新任务', status:'todo', progress:0, note:''
-      });
-      scheduleSave(); render();
+      openTaskDialog('create', { month, cat });
     }else if(act==='del-cat'){
       if(confirm(`确定删除分类「${cat.name}」？其下任务都会被清除`)){
         month.categories = month.categories.filter(c=>c.id!==cat.id);
@@ -802,7 +1186,7 @@ function renderCategory(month, cat){
   return el;
 }
 
-function renderTask(cat, task){
+function renderTask(month, cat, task){
   const el = document.createElement('div');
   el.className = 'task ' + (task.status==='done' ? 's-done-row' : '') + (task.status==='cancelled' ? ' s-cancel-row' : '');
   el.dataset.id = task.id;
@@ -824,6 +1208,7 @@ function renderTask(cat, task){
       <textarea class="note" placeholder="备注 / 进展..." ${task.note ? '' : 'hidden'}>${escapeHtml(task.note||'')}</textarea>
     </div>
     <div class="task-actions">
+      <button class="icon-btn" data-act="edit-task" title="编辑任务">✏️</button>
       <button class="icon-btn danger" data-act="del-task" title="删除任务">🗑</button>
     </div>
   `;
@@ -879,6 +1264,8 @@ function renderTask(cat, task){
     }else if(act==='toggle-note'){
       note.hidden = !note.hidden;
       if(!note.hidden) note.focus();
+    }else if(act==='edit-task'){
+      openTaskDialog('edit', { month, cat, task });
     }
   });
 
