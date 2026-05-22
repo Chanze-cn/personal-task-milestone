@@ -68,6 +68,30 @@
     margin:0 auto;
     padding:36px 22px 120px;
   }
+  /* 视图切换标签条 */
+  .view-tabs{
+    display:flex;gap:6px;margin-bottom:18px;
+    border:1px solid var(--line);
+    border-radius:8px;padding:4px;
+    background:rgba(10,13,26,.7);
+    width:fit-content;
+  }
+  .view-tabs .tab{
+    text-decoration:none;
+    display:inline-flex;align-items:center;gap:6px;
+    padding:6px 14px;border-radius:6px;
+    font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--text-2);
+    transition:all .2s;
+    cursor:pointer;
+  }
+  .view-tabs .tab:hover{color:var(--text-0)}
+  .view-tabs .tab.active{
+    color:var(--neon-cyan);
+    background:rgba(0,240,255,.08);
+    box-shadow:0 0 12px rgba(0,240,255,.25);
+  }
+  .view-tabs .tab .ico{font-size:13px}
   /* 顶部 */
   header.hero{
     position:relative;
@@ -242,6 +266,15 @@
   }
   .task:hover{background:rgba(0,240,255,.04);border-color:rgba(0,240,255,.18)}
   .task.dragging{opacity:.4}
+  /* 从看板跳过来的任务高亮闪烁 */
+  .task.focus-flash{
+    animation:focusFlash 2.4s ease-out;
+  }
+  @keyframes focusFlash{
+    0%   { box-shadow:0 0 0 2px var(--neon-cyan), 0 0 24px var(--neon-cyan); background:rgba(0,240,255,.18) }
+    60%  { box-shadow:0 0 0 2px rgba(0,240,255,.6), 0 0 12px rgba(0,240,255,.5); background:rgba(0,240,255,.10) }
+    100% { box-shadow:none; background:transparent }
+  }
   /* 拖动中：关闭 hover 阴影/动画，提升流畅度 */
   body.is-dragging .category:hover{box-shadow:none;border-color:var(--line)}
   body.is-dragging .task:hover{background:transparent;border-color:transparent}
@@ -453,6 +486,12 @@
 <body>
 
 <div class="wrap">
+  <!-- 视图切换标签 -->
+  <nav class="view-tabs">
+    <a class="tab active" href="index.html"><span class="ico">📋</span><span>时间线</span></a>
+    <a class="tab" href="kanban.html"><span class="ico">📊</span><span>看板</span></a>
+  </nav>
+
   <!-- 顶部 -->
   <header class="hero">
     <div class="brand"><span class="dot"></span><span>// HR_READ_SERVICE · ROADMAP_2026</span></div>
@@ -1012,6 +1051,17 @@ function scheduleSave(){
   clearTimeout(saveTimer);
   saveTimer = setTimeout(()=> saveToFile(true), 600);
 }
+
+/* 周期性兜底保存（每 5s）——
+ *  - 仅在已绑定文件、且有"脏数据"时触发，避免无谓 IO
+ *  - 与 scheduleSave 的 600ms 防抖互不冲突 */
+const PERIODIC_SAVE_MS = 5000;
+setInterval(()=>{
+  if(!DATA) return;
+  if(!fileHandle) return;   // 未绑定文件就不写
+  if(!dirty) return;        // 没有未保存变更不写
+  saveToFile(true);
+}, PERIODIC_SAVE_MS);
 
 /* =========================================================
  * 数据规范化（兼容老/缺字段数据）
@@ -1576,7 +1626,48 @@ const DEFAULT_DATA_FILE = 'tasks_template.json';
     else DATA = loadLocalSnapshot() || { title:'项目里程碑', subtitle:'', months:[] };
     normalizeData(DATA); render();
   }
+  // 处理来自看板页的 ?focus=<taskId>：滚动 + 高亮 + 打开编辑弹窗
+  handleFocusParam();
 })();
+
+/* 来自看板「在时间线中编辑」入口：?focus=<taskId> */
+function handleFocusParam(){
+  try{
+    const url = new URL(location.href);
+    const tid = url.searchParams.get('focus');
+    if(!tid || !DATA) return;
+    // 找出 task 所在的 month / cat
+    let found = null;
+    for(const m of DATA.months){
+      for(const c of m.categories){
+        const t = c.tasks.find(x=>x.id===tid);
+        if(t){ found = { month:m, cat:c, task:t }; break; }
+      }
+      if(found) break;
+    }
+    if(!found){
+      // 清掉参数避免下次刷新还触发
+      url.searchParams.delete('focus');
+      history.replaceState(null,'',url.toString());
+      return;
+    }
+    // 滚动到对应任务行并加上高亮动画
+    setTimeout(()=>{
+      const row = document.querySelector(`.task[data-id="${found.task.id}"]`);
+      if(row){
+        row.scrollIntoView({behavior:'smooth', block:'center'});
+        row.classList.add('focus-flash');
+        setTimeout(()=>row.classList.remove('focus-flash'), 2400);
+      }
+      // 直接打开编辑弹窗
+      openTaskDialog('edit', found);
+      // 清理 URL，避免刷新后重复触发
+      const u = new URL(location.href);
+      u.searchParams.delete('focus');
+      history.replaceState(null,'',u.toString());
+    }, 100);
+  }catch(err){ console.error(err); }
+}
 </script>
 </body>
 </html>
